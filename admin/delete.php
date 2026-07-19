@@ -1,7 +1,7 @@
 <?php
-require 'auth.php';
+require '../config/auth.php';
 wajibLogin(); // Kunci halaman, hanya admin yang bisa hapus
-require 'db.php';
+require '../config/db.php';
 
 // Cek apakah ada ID yang dikirim melalui URL
 if (isset($_GET['id'])) {
@@ -11,13 +11,13 @@ if (isset($_GET['id'])) {
     $stmt = $pdo->prepare("DELETE FROM posts WHERE id = ?");
     if ($stmt->execute([$id])) {
         // Redirect setelah berhasil hapus
-        header("Location: index.php");
+        header("Location: ../index.php");
         exit();
     } else {
         echo "Gagal menghapus artikel.";
     }
 } else {
-    header("Location: index.php");
+    header("Location: ../index.php");
     exit();
 }
 ?>

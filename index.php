@@ -1,10 +1,18 @@
 <?php
 session_start();
-require 'db.php';
+require 'config/db.php';
 
-// Ambil semua artikel dari terbaru ke terlama
-$stmt = $pdo->query("SELECT * FROM posts ORDER BY created_at DESC");
+// 1. Ambil artikel terbaru untuk MAIN CONTENT (Hanya yang berstatus published)
+$stmt = $pdo->query("SELECT * FROM posts WHERE status = 'published' ORDER BY created_at DESC");
 $posts = $stmt->fetchAll();
+
+// 2. Ambil artikel terpopuler (berdasarkan views) untuk SIDEBAR (Ambil 4 teratas)
+$stmtPop = $pdo->query("SELECT * FROM posts WHERE status = 'published' ORDER BY views DESC LIMIT 4");
+$popularPosts = $stmtPop->fetchAll();
+
+// 3. Ambil semua data Tags untuk SIDEBAR
+$stmtTags = $pdo->query("SELECT * FROM tags ORDER BY name ASC");
+$allTags = $stmtTags->fetchAll();
 ?>
 
 <!DOCTYPE html>
@@ -12,86 +20,190 @@ $posts = $stmt->fetchAll();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blog Saya</title>
-    <!-- Bootstrap 5 -->
+    <!-- Optimasi SEO Default -->
+    <meta name="description" content="Kumpulan tutorial dan artikel pemrograman terbaik.">
+    <title>Beranda - Blog Developer</title>
+    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- QuillJS Core CSS (diperlukan agar styling bawaan Quill seperti blockquote atau list tampil rapi di tampilan baca) -->
-    <link href="https://cdn.quilljs.com/1.3.6/quill.core.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .card-img-top { height: 350px; object-fit: cover; }
+        .hover-title:hover { color: #0d6efd !important; transition: 0.2s; }
+        body { background-color: #f4f6f9; }
+    </style>
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+<!-- ================= 1. HEADER DENGAN NAVIGATION ================= -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
     <div class="container">
-        <a class="navbar-brand" href="index.php">YutaGans</a>
-        <div class="ms-auto">
-            <?php if (isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true): ?>
-                <span class="text-light me-3">Halo, <?= htmlspecialchars($_SESSION['admin_username']) ?>!</span>
-                <a href="create.php" class="btn btn-primary btn-sm me-2">Tulis Artikel</a>
-                <a href="logout.php" class="btn btn-danger btn-sm">Logout</a>
-            <?php else: ?>
-                <a href="login.php" class="btn btn-outline-light btn-sm">Login Admin</a>
-            <?php endif; ?>
+        <a class="navbar-brand fw-bold" href="index.php"><i class="bi bi-code-square me-2"></i>YutaGans Blog</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link active" href="index.php">Beranda</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Artikel</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Tentang Kami</a></li>
+            </ul>
+            <div class="d-flex align-items-center">
+                <!-- Logika Tombol Login Sesuai Role -->
+                <?php if (isset($_SESSION['user_logged_in'])): ?>
+                    <span class="text-light me-3 small">Halo, <strong><?= htmlspecialchars($_SESSION['username']) ?></strong>!</span>
+                    <?php if ($_SESSION['user_role'] === 'admin'): ?>
+                        <a href="admin/dashboard.php" class="btn btn-light btn-sm me-2 fw-bold">Dashboard Admin</a>
+                    <?php endif; ?>
+                    <a href="logout.php" class="btn btn-outline-light btn-sm">Logout</a>
+                <?php else: ?>
+                    <a href="login.php" class="btn btn-outline-light btn-sm me-2">Login</a>
+                    <a href="register.php" class="btn btn-light btn-sm fw-bold">Daftar</a>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
 </nav>
 
-<div class="container">
-    <h1 class="mb-4">Artikel Terbaru</h1>
-    
+<div class="container my-5">
     <div class="row">
-        <?php foreach ($posts as $post): ?>
-            <div class="col-md-6 col-lg-4 mb-4"> <!-- Ubah ukuran kolom agar terlihat seperti grid/kartu -->
-    <div class="card shadow-sm h-100">
         
-        <?php 
-            // 1. CARI GAMBAR PERTAMA DI KONTEN
-            // Gunakan regex untuk mencari tag <img src="...">
-            preg_match('/<img.+src=[\'"](?P<src>.+?)[\'"].*>/i', $post['content'], $image);
+        <!-- ================= 2. MAIN CONTENT ================= -->
+        <div class="col-lg-8 mb-4">
+            <h4 class="fw-bold mb-4 border-bottom pb-2 border-primary border-3 d-inline-block">Artikel Terbaru</h4>
             
-            // Jika ada gambar, ambil URL-nya. Jika tidak, gunakan gambar default/kosong
-            $thumbnail = isset($image['src']) ? $image['src'] : 'https://via.placeholder.com/600x400?text=No+Image';
-        ?>
-        
-        <!-- Tampilkan Gambar Thumbnail -->
-        <img src="<?= $thumbnail ?>" class="card-img-top" alt="Thumbnail" style="height: 200px; object-fit: cover;">
-        
-        <div class="card-body d-flex flex-column">
-            <h5 class="card-title"><?= htmlspecialchars($post['title']) ?></h5>
-            <h6 class="card-subtitle mb-3 text-muted" style="font-size: 0.85rem;">
-                <?= date('d M Y', strtotime($post['created_at'])) ?>
-            </h6>
-            
-            <?php 
-                // 2. BUAT CUPLIKAN TEKS
-                $plainText = strip_tags($post['content']); // Hapus semua tag HTML
-                $cuplikan = substr($plainText, 0, 100);    // Ambil 100 huruf saja
-                if (strlen($plainText) > 100) $cuplikan .= '...';
-            ?>
-            
-            <p class="card-text text-secondary mb-4"><?= $cuplikan ?></p>
-
-            <!-- Tombol ditaruh di bagian bawah kartu menggunakan mt-auto (Margin Top Auto) -->
-            <div class="mt-auto">
-                <a href="post.php?id=<?= $post['id'] ?>" class="btn btn-primary btn-sm w-100 mb-2">Baca Selengkapnya</a>
-
-                <?php if (isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true): ?>
-                    <div class="d-flex gap-2">
-                        <a href="edit.php?id=<?= $post['id'] ?>" class="btn btn-warning btn-sm w-50">Edit</a>
-                        <a href="delete.php?id=<?= $post['id'] ?>" class="btn btn-danger btn-sm w-50" onclick="return confirm('Hapus artikel ini?');">Hapus</a>
+            <?php foreach ($posts as $post): ?>
+                <?php 
+                    // Mencari thumbnail dari konten (seperti logika sebelumnya)
+                    preg_match('/<img.+src=[\'"](?P<src>.+?)[\'"].*>/i', $post['content'], $image);
+                    $thumbnail = isset($image['src']) ? $image['src'] : 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&q=80';
+                    
+                    // Membuat cuplikan teks
+                    $plainText = strip_tags($post['content']);
+                    $cuplikan = substr($plainText, 0, 180) . (strlen($plainText) > 180 ? '...' : '');
+                ?>
+                
+                <div class="card shadow-sm mb-5 border-0 rounded-4 overflow-hidden">
+                    <a href="post.php?id=<?= $post['id'] ?>">
+                        <img src="<?= $thumbnail ?>" class="card-img-top" alt="Cover Image">
+                    </a>
+                    <div class="card-body p-4">
+                        <h2 class="card-title fw-bold mb-2">
+                            <a href="post.php?id=<?= $post['id'] ?>" class="text-decoration-none text-dark hover-title">
+                                <?= htmlspecialchars($post['title']) ?>
+                            </a>
+                        </h2>
+                        
+                        <!-- Meta Info (Tanggal & Views) -->
+                        <div class="d-flex text-muted mb-3 small gap-3">
+                            <span><i class="bi bi-calendar3"></i> <?= date('d M Y', strtotime($post['created_at'])) ?></span>
+                            <span><i class="bi bi-eye"></i> <?= $post['views'] ?? 0 ?> Views</span>
+                        </div>
+                        
+                        <p class="card-text text-secondary mb-4"><?= $cuplikan ?></p>
+                        <a href="post.php?id=<?= $post['id'] ?>" class="btn btn-outline-primary fw-bold">Baca Selengkapnya <i class="bi bi-arrow-right"></i></a>
                     </div>
-                <?php endif; ?>
-            </div>
+                </div>
+            <?php endforeach; ?>
             
+            <?php if (empty($posts)): ?>
+                <div class="alert alert-info py-4 text-center">
+                    <i class="bi bi-info-circle display-4 d-block mb-3"></i>
+                    Belum ada artikel yang dipublikasikan.
+                </div>
+            <?php endif; ?>
         </div>
-    </div>
-</div>
-        <?php endforeach; ?>
+
+        <!-- ================= 3. SIDEBAR ================= -->
+        <div class="col-lg-4">
+            
+            <!-- Sidebar Widget: Call to Action (Newsletter) -->
+            <div class="card shadow-sm border-0 mb-4 bg-primary text-white rounded-4">
+                <div class="card-body text-center p-4">
+                    <i class="bi bi-envelope-paper display-4 mb-3 d-block"></i>
+                    <h5 class="fw-bold">Berlangganan Newsletter</h5>
+                    <p class="small text-light mb-4">Dapatkan artikel eksklusif dan tips terbaru langsung ke email Anda!</p>
+                    <form>
+                        <input type="email" class="form-control mb-3 text-center" placeholder="Masukkan Email Anda" required>
+                        <button type="submit" class="btn btn-light w-100 fw-bold text-primary">Berlangganan Sekarang</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Highlighted / Popular Content -->
+            <div class="card shadow-sm border-0 mb-4 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 border-bottom border-2">
+                    <i class="bi bi-star-fill text-warning me-2"></i> Artikel Terpopuler
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush rounded-bottom-4">
+                        <?php foreach ($popularPosts as $pop): ?>
+                        <li class="list-group-item px-4 py-3">
+                            <a href="post.php?id=<?= $pop['id'] ?>" class="text-decoration-none text-dark fw-bold d-block mb-1 hover-title">
+                                <?= htmlspecialchars($pop['title']) ?>
+                            </a>
+                            <small class="text-muted"><i class="bi bi-eye"></i> Dibaca <?= $pop['views'] ?> kali</small>
+                        </li>
+                        <?php endforeach; ?>
+                        <?php if(empty($popularPosts)) echo "<li class='list-group-item text-muted'>Belum ada data.</li>"; ?>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Kategori (Tags) -->
+            <div class="card shadow-sm border-0 mb-4 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 border-bottom border-2">
+                    <i class="bi bi-tags-fill text-primary me-2"></i> Kategori Topik
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap gap-2">
+                        <?php foreach ($allTags as $tag): ?>
+                            <a href="#" class="badge bg-secondary text-decoration-none p-2 fs-6 fw-normal">
+                                <?= htmlspecialchars($tag['name']) ?>
+                            </a>
+                        <?php endforeach; ?>
+                        <?php if(empty($allTags)) echo "<small class='text-muted'>Belum ada kategori.</small>"; ?>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Socials -->
+            <div class="card shadow-sm border-0 mb-4 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 border-bottom border-2">
+                    <i class="bi bi-share-fill text-success me-2"></i> Ikuti Kami
+                </div>
+                <div class="card-body d-flex gap-2 justify-content-center p-4">
+                    <a href="#" class="btn btn-outline-primary btn-lg rounded-circle"><i class="bi bi-facebook"></i></a>
+                    <a href="#" class="btn btn-outline-info btn-lg rounded-circle"><i class="bi bi-twitter"></i></a>
+                    <a href="#" class="btn btn-outline-danger btn-lg rounded-circle"><i class="bi bi-instagram"></i></a>
+                    <a href="#" class="btn btn-outline-dark btn-lg rounded-circle"><i class="bi bi-github"></i></a>
+                </div>
+            </div>
+
+        </div> <!-- End Sidebar -->
         
-        <?php if (empty($posts)): ?>
-            <div class="alert alert-info">Belum ada artikel yang ditulis.</div>
-        <?php endif; ?>
     </div>
 </div>
 
+<!-- ================= 4. FOOTER ================= -->
+<footer class="bg-dark text-white pt-5 pb-4 mt-5 border-top border-5 border-primary">
+    <div class="container text-center">
+        <h5 class="fw-bold mb-3"><i class="bi bi-code-square me-2"></i>YutaGans Blog</h5>
+        <p class="text-secondary mb-4">Website terbaik untuk mendapatkan info seputar dunia game.</p>
+        
+        <div class="d-flex justify-content-center gap-3 mb-4">
+            <a href="#" class="text-secondary text-decoration-none hover-title">Privacy Policy</a>
+            <span class="text-secondary">|</span>
+            <a href="#" class="text-secondary text-decoration-none hover-title">Content Pages</a>
+            <span class="text-secondary">|</span>
+            <a href="#" class="text-secondary text-decoration-none hover-title">Disclaimer</a>
+        </div>
+        
+        <p class="mb-0 text-secondary small">© <?= date('Y') ?> YutaGans. All rights reserved.</p>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

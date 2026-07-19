@@ -1,5 +1,5 @@
 <?php
-require 'auth.php';
+require '../config/auth.php';
 wajibLogin(); // Keamanan: Hanya admin yang boleh mengupload gambar
 
 // Pastikan request adalah POST dan ada file yang dikirim
@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['image'])) {
     $file = $_FILES['image'];
     
     // Konfigurasi folder dan nama file
-    $targetDir = "uploads/";
+    $targetDir = "../uploads/";
     
     // Buat folder jika belum ada
     if (!file_exists($targetDir)) {
