@@ -38,16 +38,23 @@ $allTags = $stmtTags->fetchAll();
 <!-- ================= 1. HEADER DENGAN NAVIGATION ================= -->
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="index.php"><i class="bi bi-code-square me-2"></i>YutaGans Blog</a>
+        <a class="navbar-brand fw-bold" href="index.php"><i class="bi bi-controller me-2"></i>YutaGans Blog</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
+            <!-- Letakkan ini di dalam <div class="collapse navbar-collapse" id="navbarNav"> di index.php -->
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link active" href="index.php">Beranda</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Artikel</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Tentang Kami</a></li>
+                <li class="nav-item"><a class="nav-link" href="about.php">Tentang Kami</a></li>
             </ul>
+
+            <!-- FORM PENCARIAN -->
+            <form class="d-flex ms-lg-3 me-lg-4 mb-2 mb-lg-0" action="search.php" method="GET">
+                <input class="form-control me-2 bg-light border-0" type="search" name="q" placeholder="Cari artikel..." required>
+                <button class="btn btn-outline-light" type="submit"><i class="bi bi-search"></i></button>
+            </form>
+
             <div class="d-flex align-items-center">
                 <!-- Logika Tombol Login Sesuai Role -->
                 <?php if (isset($_SESSION['user_logged_in'])): ?>
@@ -85,7 +92,7 @@ $allTags = $stmtTags->fetchAll();
                 
                 <div class="card shadow-sm mb-5 border-0 rounded-4 overflow-hidden">
                     <a href="post.php?id=<?= $post['id'] ?>">
-                        <img src="<?= $thumbnail ?>" class="card-img-top" alt="Cover Image">
+                        <img src="<?= $thumbnail ?>" class="card-img-top" alt="Cover Image" loading="lazy">
                     </a>
                     <div class="card-body p-4">
                         <h2 class="card-title fw-bold mb-2">
@@ -123,8 +130,8 @@ $allTags = $stmtTags->fetchAll();
                     <i class="bi bi-envelope-paper display-4 mb-3 d-block"></i>
                     <h5 class="fw-bold">Berlangganan Newsletter</h5>
                     <p class="small text-light mb-4">Dapatkan artikel eksklusif dan tips terbaru langsung ke email Anda!</p>
-                    <form>
-                        <input type="email" class="form-control mb-3 text-center" placeholder="Masukkan Email Anda" required>
+                    <form action="subscribe.php" method="POST">
+                        <input type="email" name="email" class="form-control mb-3 text-center" placeholder="Masukkan Email Anda" required>
                         <button type="submit" class="btn btn-light w-100 fw-bold text-primary">Berlangganan Sekarang</button>
                     </form>
                 </div>
@@ -158,7 +165,7 @@ $allTags = $stmtTags->fetchAll();
                 <div class="card-body p-4">
                     <div class="d-flex flex-wrap gap-2">
                         <?php foreach ($allTags as $tag): ?>
-                            <a href="#" class="badge bg-secondary text-decoration-none p-2 fs-6 fw-normal">
+                            <a href="category.php?slug=<?= $tag['slug'] ?>" class="badge bg-secondary text-decoration-none p-2 fs-6 fw-normal">
                                 <?= htmlspecialchars($tag['name']) ?>
                             </a>
                         <?php endforeach; ?>
@@ -192,11 +199,9 @@ $allTags = $stmtTags->fetchAll();
         <p class="text-secondary mb-4">Website terbaik untuk mendapatkan info seputar dunia game.</p>
         
         <div class="d-flex justify-content-center gap-3 mb-4">
-            <a href="#" class="text-secondary text-decoration-none hover-title">Privacy Policy</a>
+            <a href="privacy.php" class="text-secondary text-decoration-none hover-title">Privacy Policy</a>
             <span class="text-secondary">|</span>
-            <a href="#" class="text-secondary text-decoration-none hover-title">Content Pages</a>
-            <span class="text-secondary">|</span>
-            <a href="#" class="text-secondary text-decoration-none hover-title">Disclaimer</a>
+            <a href="disclaimer.php" class="text-secondary text-decoration-none hover-title">Disclaimer</a>
         </div>
         
         <p class="mb-0 text-secondary small">© <?= date('Y') ?> YutaGans. All rights reserved.</p>
